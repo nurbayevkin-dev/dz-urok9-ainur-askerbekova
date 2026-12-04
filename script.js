@@ -109,7 +109,10 @@
       return;
     }
     familyMembers.push(name);
-    if (familyMembers.length === 1) migrateLegacyCompletions();
+    if (familyMembers.length === 1) {
+      migrateLegacyCompletions();
+      migrateLegacyRatings();
+    }
     if (!selectedMember) selectedMember = name;
     saveFamily();
     familyHint.textContent = "";
@@ -147,6 +150,18 @@
     if (changed) saveItems();
   }
 
+  function migrateLegacyRatings() {
+    if (!familyMembers.length) return;
+    let changed = false;
+    for (const item of items) {
+      if (item.ratingByMember) continue;
+      item.ratingByMember = item.rating === null ? {} : { [familyMembers[0]]: item.rating };
+      delete item.rating;
+      changed = true;
+    }
+    if (changed) saveItems();
+  }
+
   function loadItems() {
     try {
       const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -163,6 +178,9 @@
               : null,
             completedMembers: Array.isArray(item.completedMembers) ? item.completedMembers.filter((name) => typeof name === "string") : null,
             legacyCompleted: !item.completedByMember && !Array.isArray(item.completedMembers) && completed,
+            ratingByMember: item.ratingByMember && typeof item.ratingByMember === "object" && !Array.isArray(item.ratingByMember)
+              ? Object.fromEntries(Object.entries(item.ratingByMember).filter(([name, rating]) => typeof name === "string" && Number.isInteger(rating) && rating >= 1 && rating <= 5))
+              : null,
             rating: Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5 ? item.rating : null
           };
         });
@@ -199,6 +217,7 @@
   }
 
   migrateLegacyCompletions();
+  migrateLegacyRatings();
   onlyUnmarkedInput.checked = onlyUnmarked;
   sortOrderInput.value = sortOrder;
 
@@ -270,9 +289,11 @@
       grouped[type].sort((first, second) => {
         if (sortOrder === "title") return first.title.localeCompare(second.title, "ru", { sensitivity: "base" });
         if (sortOrder === "rating") {
-          if (first.rating === null) return second.rating === null ? 0 : 1;
-          if (second.rating === null) return -1;
-          return second.rating - first.rating;
+          const firstRating = selectedMember ? first.ratingByMember?.[selectedMember] : null;
+          const secondRating = selectedMember ? second.ratingByMember?.[selectedMember] : null;
+          if (firstRating === null || firstRating === undefined) return secondRating === null || secondRating === undefined ? 0 : 1;
+          if (secondRating === null || secondRating === undefined) return -1;
+          return secondRating - firstRating;
         }
         return 0;
       });
@@ -305,6 +326,7 @@
             item.completedByMember[selectedMember] = true;
           } else {
             delete item.completedByMember[selectedMember];
+            delete item.ratingByMember[selectedMember];
           }
           saveItems();
           clearRecommendation();
@@ -316,16 +338,17 @@
         rating.className = `star-rating${isCompleted ? " is-active" : " is-disabled"}`;
         rating.setAttribute("role", "group");
         rating.setAttribute("aria-label", `Оценка для «${item.title}»`);
+        const selectedRating = selectedMember ? item.ratingByMember?.[selectedMember] : null;
         for (let star = 1; star <= 5; star += 1) {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "star-button";
-          button.textContent = star <= (item.rating || 0) ? "★" : "☆";
+          button.textContent = star <= (selectedRating || 0) ? "★" : "☆";
           button.disabled = !isCompleted;
           button.setAttribute("aria-label", `${star} ${star === 1 ? "звезда" : star < 5 ? "звезды" : "звёзд"}`);
-          button.setAttribute("aria-pressed", String(item.rating === star));
+          button.setAttribute("aria-pressed", String(selectedRating === star));
           button.addEventListener("click", () => {
-            item.rating = star;
+            item.ratingByMember[selectedMember] = star;
             saveItems();
             render();
           });
@@ -333,7 +356,7 @@
         }
         const ratingView = document.createElement("span");
         ratingView.className = "rating-view";
-        ratingView.textContent = item.rating === null ? "не оценено" : "";
+        ratingView.textContent = selectedRating === null || selectedRating === undefined ? "не оценено" : "";
 
         const remove = document.createElement("button");
         remove.type = "button";
@@ -377,7 +400,7 @@
     }
     hint.textContent = "";
     titleInput.removeAttribute("aria-invalid");
-    items.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, title, type: selectedType, completedByMember: {}, rating: null });
+    items.unshift({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`, title, type: selectedType, completedByMember: {}, ratingByMember: {} });
     saveItems();
     render();
     form.reset();
