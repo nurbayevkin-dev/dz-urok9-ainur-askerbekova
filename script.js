@@ -229,6 +229,18 @@
     }
   }
 
+  function getFamilyAverageRating(item) {
+    const ratings = familyMembers
+      .map((member) => item.ratingByMember?.[member])
+      .filter((rating) => Number.isInteger(rating) && rating >= 1 && rating <= 5);
+    if (ratings.length === 0) return null;
+    return ratings.reduce((total, rating) => total + rating, 0) / ratings.length;
+  }
+
+  function formatFamilyAverageRating(rating) {
+    return Number.isInteger(rating) ? String(rating) : rating.toFixed(1).replace(".", ",");
+  }
+
   function clearRecommendation() {
     lastRecommendationId = "";
     recommendationResult.replaceChildren();
@@ -356,7 +368,12 @@
         }
         const ratingView = document.createElement("span");
         ratingView.className = "rating-view";
-        ratingView.textContent = selectedRating === null || selectedRating === undefined ? "не оценено" : "";
+        const familyAverageRating = getFamilyAverageRating(item);
+        const personalRatingMissing = selectedRating === null || selectedRating === undefined;
+        const familyRatingText = familyAverageRating === null ? "" : `семья: ${formatFamilyAverageRating(familyAverageRating)}`;
+        ratingView.textContent = personalRatingMissing
+          ? ["не оценено", familyRatingText].filter(Boolean).join(" · ")
+          : familyRatingText;
 
         const remove = document.createElement("button");
         remove.type = "button";
