@@ -9,6 +9,8 @@
   const labels = { film: "Просмотрено", book: "Прочитано", game: "Играли" };
   const lists = { film: document.querySelector("#films"), book: document.querySelector("#books"), game: document.querySelector("#games") };
   const counts = { film: document.querySelector("#film-count"), book: document.querySelector("#book-count"), game: document.querySelector("#game-count") };
+  const togetherLists = { film: document.querySelector("#together-films"), book: document.querySelector("#together-books"), game: document.querySelector("#together-games") };
+  const togetherList = document.querySelector("#together-list");
   const form = document.querySelector("#add-form");
   const titleInput = document.querySelector("#title");
   const typeInput = document.querySelector("#type");
@@ -290,11 +292,16 @@
 
   function render() {
     for (const list of Object.values(lists)) list.replaceChildren();
+    for (const list of Object.values(togetherLists)) list.replaceChildren();
     const grouped = { film: [], book: [], game: [] };
+    const togetherGrouped = { film: [], book: [], game: [] };
     for (const item of items) {
       const isCompletedByCurrentMember = selectedMember !== "" && item.completedByMember?.[selectedMember] === true;
       if (item.title.toLocaleLowerCase("ru").includes(searchQuery) && (!onlyUnmarked || !isCompletedByCurrentMember)) {
         grouped[item.type].push(item);
+      }
+      if (familyMembers.length > 0 && familyMembers.some((member) => item.completedByMember?.[member] !== true)) {
+        togetherGrouped[item.type].push(item);
       }
     }
     for (const type of Object.keys(grouped)) {
@@ -312,6 +319,22 @@
     }
     for (const type of Object.keys(grouped)) counts[type].textContent = String(grouped[type].length);
     emptyState.hidden = items.length > 0;
+
+    const hasTogetherItems = Object.values(togetherGrouped).some((group) => group.length > 0);
+    togetherList.hidden = !hasTogetherItems;
+    for (const type of Object.keys(togetherGrouped)) {
+      for (const item of togetherGrouped[type]) {
+        const row = document.createElement("li");
+        const card = document.createElement("article");
+        card.className = "item-card together-item";
+        const title = document.createElement("p");
+        title.className = "item-title";
+        title.textContent = item.title;
+        card.append(title);
+        row.append(card);
+        togetherLists[type].append(row);
+      }
+    }
 
     for (const type of Object.keys(grouped)) {
       for (const item of grouped[type]) {

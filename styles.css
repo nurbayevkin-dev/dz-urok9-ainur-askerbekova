@@ -82,6 +82,8 @@ input::placeholder { color: #969d97; }
 .sort-control { display: grid; grid-template-columns: auto minmax(190px, 260px); align-items: center; gap: 12px; margin: -2px 0 18px; }
 .sort-control .field { margin: 0; }
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.together-list { margin-top: 38px; padding-top: 30px; border-top: 1px solid var(--line); }
+.together-list > h2 { margin-bottom: 18px; }
 .list-column { min-width: 0; }
 .column-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .column-heading h3 { margin: 0; font-size: 1.05rem; }
@@ -89,6 +91,8 @@ input::placeholder { color: #969d97; }
 .empty-state { margin: 0; padding: 22px; border: 1px dashed #c9cec6; border-radius: 16px; color: var(--muted); line-height: 1.5; text-align: center; }
 .items { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .item-card { min-height: 44px; padding: 3px 7px; border-radius: 10px; }
+.together-item { display: flex; align-items: center; min-height: 44px; padding: 7px 10px; }
+.together-item .item-title { width: 100%; }
 .item-controls { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto 28px; align-items: center; gap: 5px; min-height: 36px; }
 .item-top { min-width: 0; }
 .item-title { overflow: hidden; margin: 0; font-size: .92rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
